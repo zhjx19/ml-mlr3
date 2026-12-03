@@ -14,7 +14,7 @@ description: >-
   不要用于：深度学习、非表格数据（图像/文本/NLP）；tidymodels 工作流（改用 tidymodels 生态技能）；
   轻量探索性分组建模（dplyr nest + map 即可）；数据清洗本身。
 license: Apache-2.0
-version: 2.7.0
+version: 2.8.0
 ---
 
 # mlr3verse 表格数据机器学习建模
@@ -26,11 +26,13 @@ version: 2.7.0
 
 **不在范围内**：深度学习、非表格数据（图像/文本/NLP）、tidymodels 工作流（改用 tidymodels 生态技能）。
 
+**扩展生态**（生存 `mlr3proba`、因果 `DoubleML`/`grf`、空间 `mlr3spatial`、时序 `mlr3forecast`）不改变上面的核心流程，按需加载；写法与实测档位见 `references/extensions.md`。
+
 ## API 现场校验（不背版本号）
 
-mlr3 生态迭代快，本技能不维护版本对照表：**版本号全文只出现在下面这一行实测记录里**，它回答"这些示例最近何时、在什么环境跑通"，不回答"哪个 API 从哪个版本起存在"。规则只有一条：**照抄任何对象名/参数名之前，先当场探测它是否存在**。示例的可执行契约由 `scripts/verify_examples.R`（24 例实跑）和 `scripts/run_evals.mjs`（静态断言）把守——改完示例代码这两个都必须重跑，跑通后刷新这行记录。
+mlr3 生态迭代快，本技能不维护版本对照表：**版本号全文只出现在下面这一行实测记录里**，它回答"这些示例最近何时、在什么环境跑通"，不回答"哪个 API 从哪个版本起存在"。规则只有一条：**照抄任何对象名/参数名之前，先当场探测它是否存在**。示例的可执行契约由 `scripts/verify_examples.R`（核心 24 例）、`scripts/verify_extensions.R`（扩展 6 例）和 `scripts/run_evals.mjs`（静态断言）把守——改完示例代码必须重跑对应脚本，跑通后刷新这行记录。
 
-> 实测记录：2026-11-26 · R 4.6.2 / mlr3 1.8.0 / mlr3pipelines 0.12.0 / mlr3tuning 1.7.0 / mlr3fselect 1.7.0 / paradox 1.0.1 / mlr3viz 0.11.2 / mlr3learners 0.16.0 · `verify_examples.R` 24/24 PASS
+> 实测记录：核心 2026-11-26（R 4.6.2 / mlr3 1.8.0 / mlr3pipelines 0.12.0 / mlr3tuning 1.7.0 / mlr3fselect 1.7.0 / paradox 1.0.1 / mlr3viz 0.11.2 / mlr3learners 0.16.0）；扩展 2026-12-04（mlr3proba 0.8.10 / mlr3extralearners 1.7.0 / DoubleML 1.0.2 / grf 2.6.1 / mlr3spatial 0.7.0 / mlr3spatiotempcv 2.3.5 / mlr3forecast 0.2.0）· `verify_examples.R` 24/24 PASS、`verify_extensions.R` 6/6 PASS
 
 ```r
 mlr_learners$keys(); mlr_pipeops$keys(); mlr_measures$keys()
@@ -492,6 +494,24 @@ lgr::get_logger("mlr3")$set_threshold("warn")
 
 `resample()` 只要有一折训练报错就**取消全部迭代并抛错**，不返回部分结果。封装后同样的折由 fallback 顶上、整体跑完，`rr$errors` 留下逐折记录——但那几折的分数来自兜底模型，不能当成被评估管道的真实性能。典型触发场景（bootstrap 分析集与 PipeOp 主键断言冲突等）见 `references/resampling.md` §10。
 
+## 扩展生态：生存 / 因果 / 空间 / 时序
+
+四个扩展沿用同一套 Task / Learner / Measure / Resampling 接口，五大红线不变；差别只在任务类型、重抽样与预测对象。完整写法、实测耗时与并行档位见 `references/extensions.md`，语法由 `scripts/verify_extensions.R`（6 例）把守。
+
+| 扩展 | 任务 | 重抽样 | 关键对象 |
+|---|---|---|---|
+| 生存 `mlr3proba` | `as_task_surv(df, "time", "status")` | `rsmp("cv")` | 预测类型 `crank`/`distr`；指标 `surv.graf`/`surv.cindex`/`surv.dcalib` |
+| 因果 `DoubleML` | `DoubleMLData$new()` → `DoubleMLPLR$new()` | `rsmp_tune = rsmp("cv")` | `$tune()` 的 `param_set`/`tune_settings`；`$coef`/`$confint()` |
+| 因果 `grf` | `causal_forest(X, Y, W, num.threads = 8)` | 自带交叉验证 | `variable_importance()`/`test_calibration()`/`average_treatment_effect()` |
+| 空间 `mlr3spatial` | `as_task_regr_st(..., coords_as_features = TRUE)` | `rsmp("spcv_block", range = 5000)` | `terra::predict(covariates, learner)` |
+| 时序 `mlr3forecast` | `as_task_fcst(..., freq = "1 month")` | `rsmp("fcst.cv", horizon = 12)` | `RecursiveForecaster$new(lrn, lags = )` |
+
+三条最容易踩的：
+
+- 生存学习器（如 `surv.rfsrc`）由 `mlr3extralearners` 注册，加载后 `keys()` 里才有；`set_threads()` 在该学习器上映射到参数 `cores`。
+- `terra` 也导出 `resample()`，空间与时序同脚本时用 `mlr3::resample()` 限定，否则报 “unable to find an inherited method … TaskFcst”。
+- 空间任务的数据框不能有名为 `X`/`Y` 的列；时序 `freq` 用 `seq()` 步长，时间索引默认不算特征。
+
 ## 知识路由表
 
 skill.md 保持精简；遇到以下具体需求时，读取对应知识文件：
@@ -509,6 +529,7 @@ skill.md 保持精简；遇到以下具体需求时，读取对应知识文件�
 | 模型解释 / SHAP 模板（kernelshap + shapviz、快速 pred_fun、可加性校验） | `references/interpretation.md` |
 | 超参数调优 | `references/tuning.md` |
 | 进阶工作流（调参器benchmark、图学习器调参/分支选择、不平衡+调优、特征选择+调优联合、早停+混合调优） | `references/advanced-workflows.md` |
+| 扩展生态：生存 / 因果 / 空间 / 时序的任务、重抽样、并行档位 | `references/extensions.md` |
 
 ## 常见反模式
 
@@ -544,4 +565,5 @@ skill.md 保持精简；遇到以下具体需求时，读取对应知识文件�
 - [ ] 代码是否遵守全局 R 编码铁律（`=`、`|>`/`%>>%`、`\(x)`、`.by`）？
 - [ ] 模型解释是否用了快速 `pred_fun`、做了可加性校验、写明 `bg_X` 与"解释模型非因果"？
 - [ ] 早停的每折轮数 / 曲线是否从 `at$archive$learners()` 取，而不是去最终模型里找？
-- [ ] 示例代码改动后运行 `scripts/verify_examples.R`，24 个案例全 PASS？
+- [ ] 涉及扩展任务时，是否用了对应的重抽样（`fcst.cv` / `spcv_*`），并把 `resample()` 写成 `mlr3::resample()`（`terra` 会遮蔽它）？
+- [ ] 示例代码改动后运行 `scripts/verify_examples.R`（核心 24 例）与 `scripts/verify_extensions.R`（扩展 6 例），是否全 PASS？

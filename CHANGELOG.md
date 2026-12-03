@@ -2,6 +2,29 @@
 
 本仓库遵循「发版讲清为什么改」的迭代纪律：每个版本记录动机，不只是改动清单。
 
+## [2.8.0] — 2026-12-04 · 扩展生态补全：生存 / 因果 / 空间 / 时序的当前写法与回归门
+
+### 为什么加
+
+核心 skill 原来只守 `mlr3verse` 的表格建模骨架，扩展到生存、因果、空间、时序就断档了。实跑四章附录后发现：四个扩展**共用同一套 Task / Learner / Measure / Resampling 接口**，但有三处结构性差异（任务类型、重抽样、预测对象），且藏着两个高频陷阱——`terra` 遮蔽 `resample()`、空间任务不允许 `X`/`Y` 列名。这些属于当前生态的稳定事实，不是一次性版本故事，写进知识层可以直接省掉一轮试错。
+
+### Added
+
+- **`references/extensions.md`**：四类扩展的任务创建、预测类型、专用重抽样、外推方式与并行档位。全部为 2026-12-04 实跑通过的写法：`surv.rfsrc` 20 次评估 235 s（4 worker × 2 线程）、`DoubleML` 调参 110 s（4 worker）、`causal_forest` 4000 树约 70 s（8 线程）、`spcv_block` 10 次评估 14 s、`fcst.cv` ARIMA 1.6 s / 随机森林 8.5 s（串行）。
+- **`scripts/verify_extensions.R`**：6 例自足回归，数据现场模拟，不依赖书稿工程的 `data/`；缺包时该例 SKIP 而非失败。守 `extensions.md` 里的语法与对象路径。
+- **`SKILL.md` 新增「扩展生态」速查表**：五行表给出四类扩展的任务/重抽样/关键对象，附三条最容易踩的规则；知识路由表与自检清单同步。
+
+### Changed
+
+- `SKILL.md` 的 API 实测记录拆成「核心 + 扩展」两段日期，并声明核心 24 例、扩展 6 例两组回归门。
+- `README.md` 的文件结构、能力清单与「验证与测试」补上扩展现与实跑输出。
+
+### 验证
+
+- `verify_examples.R` **24/24 PASS**（核心示例未改动，版本自洽检查同步 v2.8.0）
+- `verify_extensions.R` **6/6 PASS**（32 s）
+- `run_evals.mjs --selftest` 通过
+
 ## [2.7.0] — 2026-11-26 · Linux 并行后端（multicore vs multisession）补齐
 
 ### Added

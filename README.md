@@ -35,8 +35,9 @@
 ## 它会交付什么
 
 - 一套从 `partition()` 划分 → PipeOp 特征工程 → `benchmark()` 比较算法 → `auto_tuner()` 调参 → 嵌套重抽样无偏评估 → 授权后一次性测试集评估的**完整可运行 R 代码**
-- 分类/回归两个**最小骨架**（已实测），复杂需求自动路由到 11 个 references 文件
+- 分类/回归两个**最小骨架**（已实测），复杂需求自动路由到 12 个 references 文件
 - 早停混合调优与 SHAP 解释的**模板**（含三条实测坑：图学习器的模型包装、早停日志的真实位置、快约 90 倍的 `pred_fun`）
+- 四类扩展任务的**当前写法**：生存 `mlr3proba`、因果 `DoubleML`+`grf`、空间 `mlr3spatial`、时序 `mlr3forecast`（含专用重抽样与并行档位）
 - 主动拦截违规请求：测试集直评、图外预处理、没量资源就开满并行
 
 ## 快速开始
@@ -112,9 +113,11 @@ ml-mlr3/
 │   ├── tuning.md              # auto_tuner / auto_fselector
 │   ├── evaluation.md          # 指标、可视化（mlr3viz 场景→图表）、benchmark、最终评估
 │   ├── interpretation.md      # 模型解释：SHAP 四步模板、快 90 倍的 pred_fun、可加性校验
-│   └── advanced-workflows.md  # 5 大进阶工作流（调优benchmark/图调参/不平衡/联合调优/早停）
+│   ├── advanced-workflows.md  # 5 大进阶工作流（调优benchmark/图调参/不平衡/联合调优/早停）
+│   └── extensions.md          # 扩展生态：生存/因果/空间/时序的任务、重抽样、并行档位
 ├── scripts/
 │   ├── verify_examples.R      # 骨架回归：24 个案例一键实跑（含字典探针，防文档写回已移除的 API）
+│   ├── verify_extensions.R    # 扩展回归：6 个自足案例（缺包 SKIP），守 extensions.md 的语法
 │   ├── list_example_deps.R    # 从示例本身算出要装哪些 R 包（CI 依赖清单不再手抄）
 │   ├── check_answer_api.R     # 幻觉键体检：抓回答里字典中不存在的 lrn()/po()/msr()/rsmp()/tnr()/tsk()/ppl()
 │   └── run_evals.mjs          # evals 断言评分器（零依赖 Node）
@@ -166,6 +169,25 @@ Rscript scripts/verify_examples.R
 === 汇总：24/24 PASS ===
 ```
 
+**扩展回归**（改动 `references/extensions.md` 或扩展示例后必跑；缺包自动 SKIP）：
+
+```bash
+Rscript scripts/verify_extensions.R
+```
+
+最近一次实跑输出：
+
+```text
+[PASS] 生存·Cox 与指标
+[PASS] 生存·RSF 与线程
+[PASS] 因果·DoubleML PLR
+[PASS] 因果·因果森林
+[PASS] 空间·任务与重抽样
+[PASS] 时序·任务与滚动 CV
+
+=== 汇总：6/6 PASS，0 SKIP，用时 32.0 s ===
+```
+
 **装依赖**：示例要的 R 包由脚本从示例本身算出，不手抄：
 
 ```bash
@@ -199,7 +221,9 @@ Rscript scripts/check_answer_api.R examples/replay/skilled-eval-1.md examples/re
 
 ## 版本与更新历史
 
-**当前发布版本：v2.7.0**。版本号与逐版改动都在仓库里：
+**当前发布版本：v2.8.0**（本地已过验证门；`v2.8.0` tag 与推送待发布时执行）。版本号与逐版改动都在仓库里：
+
+**v2.8.0 补什么**：新增**扩展生态**知识层——生存（`mlr3proba`）、因果（`DoubleML` + `grf`）、空间（`mlr3spatial`）、时序（`mlr3forecast`）四类任务的任务创建、专用重抽样、预测对象与并行档位，全部为实跑通过的当前写法；新增 `scripts/verify_extensions.R`（6 例自足回归，缺包自动 SKIP）。核心流程与五大红线不变。
 
 **v2.7.0 补什么**：并行后端按 OS 分支——Windows 只有 `multisession`，Linux/macOS 可用 `multicore`（fork，启动开销约为 multisession 的 1/3，但短拟合仍以串行为准）；`plan_parallel()` 现在返回 `mode` 并附一条可复现的 Linux 实测工作流。
 
@@ -210,7 +234,7 @@ Rscript scripts/check_answer_api.R examples/replay/skilled-eval-1.md examples/re
 | 在哪看 | 内容 |
 |---|---|
 | [`CHANGELOG.md`](CHANGELOG.md) | 逐版记录，**每版讲清"为什么改"**，不只是改动清单；未发布的改动堆在 `[Unreleased]` 段 |
-| [tags](https://github.com/zhjx19/ml-mlr3/tags) | 打 tag 即发版：`v2.7.0` ← `v2.6.1` ← `v2.6.0` ← `v2.5.0` ← `v2.4.0` ← `v2.3.0` ← `v2.2.0` ← `v2.1.0`；首屏 `version` 徽章读最新 tag（现为 `v2.7.0`） |
+| [tags](https://github.com/zhjx19/ml-mlr3/tags) | 打 tag 即发版：`v2.8.0`（待发）← `v2.7.0` ← `v2.6.1` ← `v2.6.0` ← `v2.5.0` ← `v2.4.0` ← `v2.3.0` ← `v2.2.0` ← `v2.1.0`；首屏 `version` 徽章读最新 tag（现为 `v2.7.0`，`v2.8.0` 待发） |
 | `SKILL.md` frontmatter 的 `version:` | 给 runtime / 市场读的那一份 |
 
 ## 致谢

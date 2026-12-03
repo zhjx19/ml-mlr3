@@ -33,7 +33,8 @@ This skill is not an API manual — it encodes that discipline as hard rules the
 ## What it delivers
 
 - A complete, runnable R workflow: `partition()` split → PipeOp feature engineering → `benchmark()` to compare learners → `auto_tuner()` tuning → nested resampling for unbiased evaluation → a one-shot test-set evaluation after authorization.
-- Two **minimal skeletons** (classification / regression), verified live; complex needs are routed to 11 reference files.
+- Two **minimal skeletons** (classification / regression), verified live; complex needs are routed to 12 reference files.
+- **Current syntax for four extension families**: survival (`mlr3proba`), causal (`DoubleML` + `grf`), spatial (`mlr3spatial`), time series (`mlr3forecast`), including their dedicated resamplings and parallel tiers.
 - **Templates** for early-stopping hybrid tuning and SHAP interpretation, with three measured traps: the model wrapper inside graph learners, where early-stopping logs actually live, and a `pred_fun` that is ~90× faster.
 - Active interception of violating requests: hitting the test set directly, preprocessing outside the graph, maxing out parallelism without checking the machine.
 
@@ -111,9 +112,11 @@ ml-mlr3/
 │   ├── tuning.md              # auto_tuner / auto_fselector
 │   ├── evaluation.md          # metrics, visualization (mlr3viz scenario→plot table), benchmark, final evaluation
 │   ├── interpretation.md      # model interpretation: 4-step SHAP template, ~90× faster pred_fun, additivity check
-│   └── advanced-workflows.md  # 5 advanced workflows (tuning benchmark / graph tuning / imbalance / joint tuning / early stopping)
+│   ├── advanced-workflows.md  # 5 advanced workflows (tuning benchmark / graph tuning / imbalance / joint tuning / early stopping)
+│   └── extensions.md          # extensions: survival / causal / spatial / time-series tasks, resamplings, parallel tiers
 ├── scripts/
 │   ├── verify_examples.R      # skeleton regression: 24 cases run live (with dictionary probes)
+│   ├── verify_extensions.R    # extension regression: 6 self-contained cases; missing packages SKIP
 │   ├── list_example_deps.R    # derive required R packages from the examples (CI no longer hand-copies the list)
 │   ├── check_answer_api.R     # hallucinated-key audit: flag lrn()/po()/msr()/rsmp()/tnr()/tsk()/ppl() keys not in the dictionary
 │   └── run_evals.mjs          # evals assertion scorer (zero-dependency Node)
@@ -164,6 +167,16 @@ Most recent real run:
 === summary: 24/24 PASS ===
 ```
 
+**Extension regression** (re-run after touching `references/extensions.md`; missing packages SKIP):
+
+```bash
+Rscript scripts/verify_extensions.R
+```
+
+```text
+=== summary: 6/6 PASS, 0 SKIP, 32.0 s ===
+```
+
 **Install dependencies**: the R packages the examples need are derived from the examples themselves, not hand-copied:
 
 ```bash
@@ -197,9 +210,9 @@ It probes every first argument of `lrn()/po()/msr()/rsmp()/tnr()/tsk()/ppl()` in
 
 ## Version & changelog
 
-**Current released version: v2.7.0**. Version and per-release changes live in the repo:
+**Current version: v2.8.0** (verified locally; the `v2.8.0` tag and push happen at release time). Version and per-release changes live in the repo:
 
-**What v2.7.0 adds**: an OS-aware parallel backend — Windows has only `multisession`; Linux/macOS can use `multicore` (fork, ~1/3 of multisession's startup overhead, though short fits still belong sequential). `plan_parallel()` now returns `mode`, backed by a reproducible Linux benchmark workflow.
+**What v2.8.0 adds**: an **extension layer** — survival (`mlr3proba`), causal (`DoubleML` + `grf`), spatial (`mlr3spatial`), and time-series (`mlr3forecast`) tasks, their dedicated resamplings, prediction objects and parallel tiers, all in currently working syntax; plus `scripts/verify_extensions.R` (6 self-contained cases, SKIP when a package is absent). The core workflow and the five red lines are unchanged.
 
 **What v2.6.1 fixes**: parallelism is tiered by **measured fit time** rather than "one fold → max threads" — ≲0.1 s stays sequential, ≳1 s is worth parallelizing, and learner threads default to 1 (LightGBM gets 9.4× slower with threads on small data; sub-100 ms fits run 1.5–2.6× slower with `future`). Also corrects a false claim about `validate =` in the `lrn()` constructor.
 
@@ -208,7 +221,7 @@ It probes every first argument of `lrn()/po()/msr()/rsmp()/tnr()/tsk()/ppl()` in
 | Where | What |
 |---|---|
 | [`CHANGELOG.md`](CHANGELOG.md) | version-by-version, each explaining **why** it changed, not just what; unreleased work accumulates under `[Unreleased]` |
-| [tags](https://github.com/zhjx19/ml-mlr3/tags) | tagging = releasing: `v2.7.0` ← `v2.6.1` ← `v2.6.0` ← `v2.5.0` ← `v2.4.0` ← `v2.3.0` ← `v2.2.0` ← `v2.1.0`; the hero `version` badge reads the latest tag (now `v2.7.0`) |
+| [tags](https://github.com/zhjx19/ml-mlr3/tags) | tagging = releasing: `v2.8.0` (pending) ← `v2.7.0` ← `v2.6.1` ← `v2.6.0` ← `v2.5.0` ← `v2.4.0` ← `v2.3.0` ← `v2.2.0` ← `v2.1.0`; the hero `version` badge reads the latest tag (now `v2.7.0`; `v2.8.0` pending) |
 | `version:` in `SKILL.md` frontmatter | the copy that runtimes / marketplaces read |
 
 ## Acknowledgements

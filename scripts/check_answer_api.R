@@ -29,6 +29,21 @@ if (length(missing_file)) {
 }
 suppressMessages(library(mlr3verse))
 
+# 扩展包的字典键：装了就把包挂上（键随之注册），没装则对已知前缀放行。
+# 这样本脚本在"只装核心"的 CI 里不会把 surv.* / fcst.* / spcv_* 误判成幻觉，
+# 在本机装了扩展包时仍然逐个真探测。
+ext_pkgs = c("mlr3proba", "mlr3extralearners",
+  "mlr3spatiotempcv", "mlr3forecast")
+ext_loaded = vapply(ext_pkgs, \(p) {
+  if (!requireNamespace(p, quietly = TRUE)) return(FALSE)
+  tryCatch({
+    suppressPackageStartupMessages(library(p, character.only = TRUE))
+    TRUE
+  }, error = \(e) FALSE)
+}, logical(1))
+ext_prefix = c("surv." = "mlr3proba", "fcst." = "mlr3forecast",
+  "spcv_" = "mlr3spatiotempcv")
+
 # 每个入口函数 → 查哪个字典。先用 $has() 定性（最可靠，不受构造器必填参数干扰），
 # 键不存在时再用 $get() 把字典自己的 "Did you mean" 提示捞出来。
 dicts = list(
@@ -87,6 +102,11 @@ probe = function(fn, key) {
   }
   d = dicts[[fn]]
   if (isTRUE(d$has(key))) return(list(status = "OK", note = ""))
+  for (pfx in names(ext_prefix)) {
+    if (startsWith(key, pfx) && !isTRUE(ext_loaded[[ext_prefix[[pfx]]]])) {
+      return(list(status = "OK", note = "扩展包未安装，跳过"))
+    }
+  }
   msg = tryCatch({d$get(key); "not found"}, error = function(e) conditionMessage(e))
   list(status = "HALLUCINATED", note = first_line(msg))
 }
