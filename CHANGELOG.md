@@ -23,7 +23,16 @@
 
 - `verify_examples.R` **24/24 PASS**（核心示例未改动，版本自洽检查同步 v2.8.0）
 - `verify_extensions.R` **6/6 PASS**（32 s）
+- `check_answer_api.R`：全库 + 6 份参考答案共 **188 个唯一字典键，0 幻觉**（扩展键在未装扩展包的环境中按前缀放行，CI 与本地两种装包状态都不误报）
 - `run_evals.mjs --selftest` 通过
+
+### 发布与本地部署同步
+
+- **tag `v2.8.0` 已打并推送**（annotated，指向 `447bc93`）；`main` 同步到 `447bc93`，`gates` 徽章显示 **passing**（run [48803768914](https://github.com/zhjx19/ml-mlr3/actions/runs/48803768914)，4 分 45 秒）。
+- **扩展回归不进 CI**（本轮明确决定）：`verify_extensions.R` 需要在 runner 上多装 `mlr3proba` / `mlr3extralearners` / `mlr3spatial` / `mlr3spatiotempcv` / `DoubleML` / `grf` / `mlr3forecast` 七个包，收益不抵安装时长；它是**本地门**，缺包自动 SKIP，不影响 CI 的 24 例核心回归与幻觉键审计。
+- 本轮网络状况：`github.com:443` 一开始连不上（超时 21 s，连续 4 次失败），同一时段 TCP 到 `140.82.112.3` 却可握手，属间歇性阻断；加 `http.postBuffer=524288000` 后重试成功。
+- 本地部署无需同步（其余 runtime 目录均为指向源的链接）。
+- **本条目写在 tag 之后**，故 tag 指向的那一版 `CHANGELOG` 尚无此行。
 
 ## [2.7.0] — 2026-11-26 · Linux 并行后端（multicore vs multisession）补齐
 
