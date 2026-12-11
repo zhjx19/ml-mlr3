@@ -33,6 +33,7 @@
 - 本轮网络状况（**已核实，原记录写错过一次**）：本机开着代理，但 git 没有被告知去用它——`http.proxy` 未设、`HTTPS_PROXY` 未设，于是 git 绕过代理直连 `github.com:443`，连续 4 次 21 s 超时；关掉代理后直连反而通，加 `http.postBuffer=524288000` 重试成功。
   教训：这类"连不上"先分清是**代理没被 git 用上**还是**链路本身不通**。只测 TCP 会误判——代理开着时直连地址照样能握手，看起来"链路正常"却传不动数据。要 git 走代理得显式给：`git -c http.proxy=http://127.0.0.1:<port> push`（或设 `HTTPS_PROXY` 环境变量）。
 - 本地部署无需同步（其余 runtime 目录均为指向源的链接）。
+- **GitHub Release 页面补齐**：此前 Releases 停在上一个版本，只有 `v2.4.0` 有发布页；本轮为 `v2.5.0` / `v2.6.0` / `v2.6.1` / `v2.7.0` / `v2.8.0` 各建一个 Release（版式沿用 `v2.4.0`：本版要点 + 验证 + 安装），`v2.8.0` 标为 **Latest**（`/releases/latest` 已核）。建页用仓库自己的 Git 凭据调 API，`make_latest` 必须传字符串 `"true"` / `"false"`，传布尔会 422。
 - **本条目写在 tag 之后**，故 tag 指向的那一版 `CHANGELOG` 尚无此行。
 
 ## [2.7.0] — 2026-11-26 · Linux 并行后端（multicore vs multisession）补齐
